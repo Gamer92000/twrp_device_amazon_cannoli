@@ -40,3 +40,19 @@ sources, packaging passed, and the OS builder accepted the resulting recovery
 manifest and image. Recovery tests (46), lint and shell syntax passed.
 Firebreak's documentation lint passed after updating the repository links.
 No device was flashed for this layout change.
+
+## Re-runnable build follow-up
+
+2026-11-30: `build.sh` takes the manifest from this checkout instead of a
+throwaway manifest repository, keeps `repo init` off the terminal, syncs on
+every run, and points the prebuilt GCC 4.9 drivers' and assembler's shebangs
+at the locally built Python. On Ubuntu 26.04, on a terminal, from an account
+with no git identity and an empty `work/`, the script had died in `repo init`
+asking for a git identity; with only that fixed, the build stopped at 12% and
+83% on those shebangs. With all of it, that run synced all 226 pinned projects
+over the network, built Python 2.7.18, compiled the recovery and passed
+packaging. The first sync at `JOBS=$(nproc)` on 32 threads was twice stopped
+by HTTP 429 from android.googlesource.com and resumed by a second run. On
+Arch, `repo init` from the checkout was exercised without a git identity; the
+rest of the script is what passed there before. Recovery tests (46), lint and
+shell syntax passed. No device was flashed for this.

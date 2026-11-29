@@ -44,6 +44,9 @@ patches. A hash-pinned Python 2.7.18 is built locally for legacy Android build
 tools; the Python modules in this repository use Python 3. `JOBS` defaults
 to 4. Android's `OUT_DIR` can select a fresh output directory.
 
+Run `build.sh` again after a sync stops partway: it resumes where it stopped.
+The build needs no git identity and changes no git configuration.
+
 On WSL, keep `TWRP_TREE` on the Linux ext4 filesystem (`~/twrp-cannoli`),
 not on the Windows drive: the 9p bridge onto a case-insensitive NTFS target
 hangs the source sync around the 20 GB mark. One Ubuntu 22.04 reporter also

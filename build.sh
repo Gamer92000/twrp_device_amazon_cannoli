@@ -4,15 +4,12 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 : "${TWRP_TREE:=$ROOT/work/twrp}"
 : "${JOBS:=4}"
 : "${STOCK_IMAGES:?Set STOCK_IMAGES to the extracted 8349 images directory}"
-if [ ! -d "$TWRP_TREE/.repo" ]; then
- mkdir -p "$TWRP_TREE"
- mkdir -p "$ROOT/work/manifest"
- cp "$ROOT/manifests/pinned.xml" "$ROOT/work/manifest/default.xml"
- git -C "$ROOT/work/manifest" init -q
- git -C "$ROOT/work/manifest" add default.xml
- git -C "$ROOT/work/manifest" -c user.name=Builder -c user.email=builder@localhost commit -qm 'Pinned TWRP source'
- (cd "$TWRP_TREE" && repo init -u "$ROOT/work/manifest" --depth=1 && repo sync -c -j"$JOBS")
+mkdir -p "$TWRP_TREE"
+# Off the terminal: on one, repo init asks for a git identity, and this build has none to give.
+if [ ! -f "$TWRP_TREE/.repo/manifest.xml" ]; then
+ (cd "$TWRP_TREE" && repo init -u "$ROOT" -m manifests/pinned.xml --depth=1 < /dev/null)
 fi
+(cd "$TWRP_TREE" && repo sync -c -j"$JOBS")
 python3 "$ROOT/verify_sources.py" "$TWRP_TREE"
 for mapping in 'build/make:build-make.patch' 'build/soong:build-soong.patch' 'bootable/recovery:headless.patch'; do
  target=${mapping%:*};patch=${mapping#*:}
@@ -55,6 +52,10 @@ if [ ! -x "$TWRP_TREE/.host-compat/python2/bin/python2.7" ]; then
 fi
 export PATH="$TWRP_TREE/.host-compat/python2/bin:$PATH"
 python2.7 -c 'import zlib'
+# The 4.9 prebuilts' gcc, g++ and as are python scripts on a hard-coded /usr/bin/python, which Ubuntu does not ship.
+for script in $(grep -rlI -m1 '^#! */usr/bin/python$' "$TWRP_TREE"/prebuilts/gcc/linux-x86/*/*-4.9); do
+ sed -i '1s|^#! */usr/bin/python$|#!/usr/bin/env python|' "$script"
+done
 cd "$TWRP_TREE"
 source build/envsetup.sh
 lunch omni_cannoli-eng
