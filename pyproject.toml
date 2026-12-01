@@ -2,7 +2,7 @@
 name = "twrp-device-amazon-cannoli"
 version = "0.1.0"
 requires-python = ">=3.10"
-description = "Offline Cannoli NS6575/8349 TWRP builder"
+description = "Cannoli NS6575/8349: TWRP build and the archives Firebreak downloads for it"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

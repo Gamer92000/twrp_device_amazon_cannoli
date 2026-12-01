@@ -6,17 +6,20 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 : "${STOCK_IMAGES:?Set STOCK_IMAGES to the extracted 8349 images directory}"
 mkdir -p "$TWRP_TREE"
 # Off the terminal: on one, repo init asks for a git identity, and this build has none to give.
+# repo init's depth shallows the 226 projects, which keeps the tree at 26 GB, and the manifest checkout with them; that one is this repository and is taken whole again at once, since made shallow it cannot follow a later commit: repo sync rebases it onto that and needs the commit before the one it has.
 if [ ! -f "$TWRP_TREE/.repo/manifest.xml" ]; then
  (cd "$TWRP_TREE" && repo init -u "$ROOT" -m manifests/pinned.xml --depth=1 < /dev/null)
+fi
+if [ "$(git -C "$TWRP_TREE/.repo/manifests" rev-parse --is-shallow-repository)" = true ]; then
+ git -C "$TWRP_TREE/.repo/manifests" fetch --unshallow --quiet
 fi
 (cd "$TWRP_TREE" && repo sync -c -j"$JOBS")
 python3 "$ROOT/verify_sources.py" "$TWRP_TREE"
 for mapping in 'build/make:build-make.patch' 'build/soong:build-soong.patch' 'bootable/recovery:headless.patch'; do
  target=${mapping%:*};patch=${mapping#*:}
- if git -C "$TWRP_TREE/$target" apply --check "$ROOT/patches/$patch"; then
+ # A rerun finds it applied; that check passes silently, where a failed forward check would print an error first.
+ if ! git -C "$TWRP_TREE/$target" apply --reverse --check "$ROOT/patches/$patch" 2>/dev/null; then
   git -C "$TWRP_TREE/$target" apply "$ROOT/patches/$patch"
- else
-  git -C "$TWRP_TREE/$target" apply --reverse --check "$ROOT/patches/$patch"
  fi
 done
 mkdir -p "$TWRP_TREE/device/amazon/cannoli/prebuilts" "$TWRP_TREE/.host-compat/lib"
@@ -59,6 +62,23 @@ done
 cd "$TWRP_TREE"
 source build/envsetup.sh
 lunch omni_cannoli-eng
-make -j"$JOBS" "$ANDROID_PRODUCT_OUT/ramdisk-recovery.img" \
+# The build stamps its builder into the ramdisk: ro.build.user, ro.build.host and the fingerprints name the account and the machine it ran on, so the make is told a fixed pair; BUILD_USER and BUILD_HOST set others.
+mkdir -p "$TWRP_TREE/.host-compat/bin"
+printf '#!/bin/sh\necho "%s"\n' "${BUILD_HOST:-buildhost}" > "$TWRP_TREE/.host-compat/bin/hostname"
+chmod 755 "$TWRP_TREE/.host-compat/bin/hostname"
+# TWRP installs its theme with {themeversion} in it, and the install step of its recovery module, which follows the theme's,
+# replaces that with the version. In a build in place the theme's install runs again on every make and that step only when
+# the module changes, so a rerun would carry the placeholder into the ramdisk and the recovery would read theme version 0.
+# Removing the installed module makes the step run again.
+TWRES="$ANDROID_PRODUCT_OUT/recovery/root/twres"
+if grep -q '{themeversion}' "$TWRES/ui.xml" 2>/dev/null; then
+ rm -f "$ANDROID_PRODUCT_OUT/recovery/root/sbin/recovery"
+fi
+PATH="$TWRP_TREE/.host-compat/bin:$PATH" USER="${BUILD_USER:-firebreak}" \
+ make -j"$JOBS" "$ANDROID_PRODUCT_OUT/ramdisk-recovery.img" \
  "$ANDROID_PRODUCT_OUT/system/lib/libminuitwrp.so"
+if grep -q '{themeversion}' "$TWRES/ui.xml"; then
+ echo "TWRP left its theme version unsubstituted; remove $TWRP_TREE/out and build again" >&2
+ exit 1
+fi
 printf '\nRecovery built. Run python3 -m cannoli_twrp.pack with artifacts from %s.\n' "$ANDROID_PRODUCT_OUT"

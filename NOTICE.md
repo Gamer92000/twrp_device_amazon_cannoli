@@ -12,9 +12,15 @@ provide recovery sources and build infrastructure under their own licenses.
 Patches to those sources retain the licensing of their respective upstreams;
 the repository-level license does not relicense downloaded sources or binaries.
 The pinned recovery manifest identifies exact upstream revisions.
-Google supplies the NDK and emulator ADB daemon; topjohnwu's Magisk supplies
-`magiskpolicy`. Amazon supplies the stock firmware and kernel through the
-FTVDB-linked download. Their original terms and notices continue to apply.
+Google supplies the NDK, and AOSP's `system/core/adb` at android-7.1.1_r58,
+which `adbd/build.sh` builds, with one patch, into the daemon Firebreak
+installs: under Apache-2.0 and BSD-style licences, with GCC's runtime library
+under its exception; the daemon archive's `NOTICE.txt` is made from the notice
+file of every project linked in (RELEASING.md). topjohnwu's Magisk supplies
+`magiskpolicy`, which the policy tool archive carries under its GPL-3.0
+(RELEASING.md). `ubivol.c` is this repository's own code under its
+BSD-2-Clause licence. Amazon supplies the stock firmware and kernel through
+the FTVDB-linked download. Their original terms and notices continue to apply.
 
 The loader FIT construction follows the U-Boot/libfdt signed-region model
 and the unsigned `hashed-nodes` issue described in

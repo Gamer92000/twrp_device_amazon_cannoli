@@ -5,7 +5,7 @@ on init
     write /config/usb_gadget/g1/idVendor 0x18d1
     write /config/usb_gadget/g1/idProduct 0xd001
     mkdir /config/usb_gadget/g1/strings/0x409 0770 root shell
-    write /config/usb_gadget/g1/strings/0x409/serialnumber @SERIAL@
+    write /config/usb_gadget/g1/strings/0x409/serialnumber ${ro.serialno}
     write /config/usb_gadget/g1/strings/0x409/manufacturer Amazon
     write /config/usb_gadget/g1/strings/0x409/product Cannoli-TWRP
     mkdir /config/usb_gadget/g1/functions/ffs.adb 0770 root shell

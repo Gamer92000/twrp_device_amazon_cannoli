@@ -3,7 +3,6 @@ from __future__ import annotations
 import gzip
 import hashlib
 import lzma
-import re
 import struct
 from pathlib import Path
 
@@ -12,7 +11,21 @@ from cannoli_twrp.fit import Fit
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 BOOT_LIMIT = 0xD0B000
+HEADLESS = b"headless memory graphics"
+PLACEHOLDER = b"{themeversion}"
+REQUIRED = frozenset(
+    {
+        "init.recovery.mt8519.rc",
+        "init.recovery.usb.rc",
+        "prop.default",
+        "sbin/libminuitwrp.so",
+        "sbin/permissive.sh",
+        "twres/splash.xml",
+        "twres/ui.xml",
+    }
+)
 STOCK = {"boot.img": "548dd73848cfcc76cb921ec5d8c68438c95886f4fc7187da9fa5f4b7efb8b201"}
+THEME = ("twres/splash.xml", "twres/ui.xml")
 
 
 def rebuild(fit: Fit, edits: list[tuple[int, int, bytes]]) -> bytes:
@@ -31,38 +44,25 @@ def rebuild(fit: Fit, edits: list[tuple[int, int, bytes]]) -> bytes:
 
 
 def recovery(  # ruff: ignore[complex-structure]
-    images: Path, ramdisk: Path, graphics: Path, serial: str, output: Path
+    images: Path, ramdisk: Path, graphics: Path, output: Path
 ) -> None:
-    require(
-        re.fullmatch(r"[A-Za-z0-9_-]{4,64}", serial) is not None, "Invalid USB serial"
-    )
     fit = Fit(verified(images / "boot.img", STOCK["boot.img"]))
     entries = read_cpio(gzip.decompress(ramdisk.read_bytes()))
     library = graphics.read_bytes()
     require(
-        b"headless memory graphics" in library,
+        HEADLESS in library,
         "Build the headless TWRP graphics library",
     )
     headers = {name: header for name, header, _ in entries}
-    require(
-        {
-            "init.recovery.usb.rc",
-            "init.recovery.mt8519.rc",
-            "prop.default",
-            "sbin/libminuitwrp.so",
-            "sbin/permissive.sh",
-        }.issubset(headers),
-        "Incomplete TWRP ramdisk",
-    )
+    require(REQUIRED.issubset(headers), "Incomplete TWRP ramdisk")
+    themed(entries)
     changed = []
     for name, header, original_data in entries:
         data = original_data
         if name == "sbin/libclang_rt.ubsan_standalone-arm-android.so":
             continue
         if name == "init.recovery.usb.rc":
-            data = (
-                (ASSETS / "usb.rc").read_bytes().replace(b"@SERIAL@", serial.encode())
-            )
+            data = (ASSETS / "usb.rc").read_bytes()
         elif name == "init.recovery.mt8519.rc":
             data = b"\n"
         elif name == "prop.default":
@@ -107,6 +107,16 @@ def require(condition: bool, message: str) -> None:  # ruff: ignore[boolean-type
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def themed(entries) -> None:
+    """TWRP writes its theme version in as a post-install step of its recovery module, which a build in place may skip."""
+    for name in THEME:
+        data = next((data for entry, _, data in entries if entry == name), b"")
+        require(
+            PLACEHOLDER not in data,
+            "Theme version left unsubstituted: build without out/",
+        )
 
 
 def verified(path: Path, checksum: str | None) -> bytes:

@@ -8,7 +8,7 @@ The comparison below was checked against his GitHub sources on 2026-11-13.
 | [`twrp_device_amazon_cronos`][cronos] and `twrp_device_amazon_biscuit` name device-specific recovery repos. | `twrp_device_amazon_cannoli` uses the same naming pattern. |
 | Cronos has `AndroidProducts.mk`, `BoardConfig.mk`, `omni_cronos.mk`, `vendorsetup.sh` and `recovery/` at the repo root. | Cannoli has the corresponding files at its root, staged into `device/amazon/cannoli`. |
 | Cronos selects `omni_cronos-eng` and `RECOVERY_VARIANT := twrp`. | Cannoli retains `omni_cannoli-eng` and its verified TWRP settings. |
-| [`amonet`][amonet] keeps the unlock chain separate from recovery trees. | Firebreak installs; the recovery repo builds TWRP; `cannoli-os-builder` assembles rooted Fire OS. |
+| [`amonet`][amonet] keeps the unlock chain separate from recovery trees. | Firebreak installs and makes the loaders and the rooted system image itself; this repository builds TWRP and the adb daemon, the policy tool and the UBI helper Firebreak downloads. |
 | The amonet README lists devices, codenames and device-specific XDA installation links. | Both READMEs list the supported device/build and link to the Firebreak installation guide. No Cannoli XDA thread exists in this project yet. |
 | His [LineageOS release script][ota] uploads artifacts to GitHub Releases and tracks download metadata separately. | Source stays in Git; future release notes will identify source revisions, artifacts and checksums. No release is published by the build command. |
 
@@ -26,14 +26,15 @@ ignored. The pinned manifest and offline packaging helpers remain alongside
 our device tree because Cannoli needs a stock FIT with a replacement ramdisk.
 This is an unofficial port; it is not maintained or endorsed by R0rt1z2.
 
-The OS repository is a stock Fire OS repacker, not a LineageOS device tree.
-His LineageOS OTA script is evidence for separating releases from source,
-not a compatible build or update implementation for Cannoli. Its automatic
-upload and OTA behavior is not copied. Device-specific recovery serials and
-host public ADB keys make our completed bundles local build outputs.
+No OS image is built here or anywhere: Firebreak makes the rooted system
+image on the computer from Amazon's stock one, so no bundle exists and
+nothing published holds Amazon's code. His LineageOS OTA script is evidence
+for separating releases from source, not a compatible build or update
+implementation for Cannoli. Its automatic upload and OTA behavior is not
+copied.
 
-Each builder runs independently. `recovery.json` carries the serial, build,
-size and hash between them; Firebreak consumes the final format-1 bundle.
+Each archive is packed by itself and carries its manifest with sizes and
+hashes; Firebreak checks each against the size and SHA-256 pinned for it.
 Small FIT/CPIO and OTA helpers remain vendored so a build does not require
 an installer checkout or a private Git package dependency.
 
