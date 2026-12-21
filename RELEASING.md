@@ -154,5 +154,6 @@ Firebreak guide has the install and its return to stock. Link the real thread
 from the supported-device table once one is published; until then the
 Firebreak guide is the installation entry.
 
-The recovery of 2026-11-30 is published as `recovery-2026-11-30`, with
+The recoveries of 2026-11-30 and 2026-12-20 are published as
+`recovery-2026-11-30` and `recovery-2026-12-20`, each with
 the other three artifacts. No XDA thread is claimed.

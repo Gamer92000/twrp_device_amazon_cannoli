@@ -49,7 +49,7 @@ R0rt1z2's amonet README directly links his
 [Cronos XDA thread][xda]. Direct forum access returned 502 during this
 review, so the comparison uses his GitHub code and documentation. We are
 following his observed example, not claiming an XDA-wide mandatory standard.
-See [the release process](RELEASING.md) for future publication.
+See [the release process](RELEASING.md).
 
 [cronos]: https://github.com/R0rt1z2/twrp_device_amazon_cronos/tree/20f00d86d36fc1e80a232c3b3e037755ccc14462
 [amonet]: https://github.com/R0rt1z2/amonet/tree/d6179b8a2ba45fb641acc38b1cf3e848e8ff235d
