@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 
 from cannoli_twrp.cpio import read_cpio
-from cannoli_twrp.images import HEADLESS, REQUIRED, themed
+from cannoli_twrp.images import HEADLESS, REQUIRED, ring_started, themed
 
 BUILD = "NS6575/8349"
 STAMP = (1980, 1, 1, 0, 0, 0)
@@ -28,6 +28,7 @@ def prebuilt(ramdisk: Path, graphics: Path, output: Path) -> dict:
         REQUIRED.issubset({name for name, _, _ in entries}), "Incomplete TWRP ramdisk"
     )
     themed(entries)
+    ring_started(entries)
     library = graphics.read_bytes()
     require(HEADLESS in library, "Build the headless TWRP graphics library")
     props = dict(

@@ -18,7 +18,10 @@ itself, the loaders and the rooted system image, from Amazon's own OTA. All
 four go into one release, tagged for the recovery it was made with,
 `recovery-<build date>`, so one URL serves the set Firebreak's pins name. The
 sections below have each: the recovery, the ADB daemon, the policy tool and
-the UBI helper. All four ran on one Echo Dot (5th Generation) on 2026-12-01.
+the UBI helper. All four of the release of 2026-11-30 ran on one Echo Dot
+(5th Generation) on 2026-12-01; the recovery of 2026-12-20, which carries
+the light ring's script, ran on one Dot on 2026-12-21, in Firebreak's
+unlock from end to end.
 
 ## The recovery to publish
 
@@ -31,7 +34,9 @@ it stays a local build output.
 1. Build, and check that the result packs: `cannoli_twrp.pack` into a
    directory under `work/`.
 2. Run it on a Dot before the first release of a new recovery, or say in the
-   release notes that nobody has.
+   release notes that nobody has. The archive of 2026-12-20 ran on one
+   Dot on 2026-12-21, in Firebreak's unlock from end to end, its ring filled
+   in TWRP's orange.
 3. `python3 -m cannoli_twrp.prebuilt --ramdisk ... --graphics ... --output
    work/prebuilt`. It prints the archive's name, size and SHA-256. The same
    inputs give the same archive, so the numbers can be reproduced.
@@ -149,5 +154,5 @@ Firebreak guide has the install and its return to stock. Link the real thread
 from the supported-device table once one is published; until then the
 Firebreak guide is the installation entry.
 
-This describes future publication. No XDA thread or binary release is
-claimed by the current source repositories.
+The recovery of 2026-11-30 is published as `recovery-2026-11-30`, with
+the other three artifacts. No XDA thread is claimed.

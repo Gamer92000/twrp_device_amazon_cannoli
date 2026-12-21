@@ -158,3 +158,133 @@ its three publishable artifacts moved here with their scripts.
   the same archive.
 
 Recovery tests (69), lint and shell syntax pass. No device was flashed.
+
+## The light ring
+
+2026-12-20: the recovery took nothing over from the kernel on a Dot's ring,
+which turned for as long as TWRP ran, the kernel's own `boot-anim` animation.
+The ramdisk carries a script for it now, as Laser's does. It was written
+from the stock images this tree builds over, from Laser's tree and from the
+tester's account of the one Cheesecake, and run on a computer. **The script
+ran on one Dot on 2026-12-21**, in the build below, and filled its ring in
+TWRP's orange: "The build of 2026-12-20 on a Dot" says what was read.
+
+- **The ring in the device tree.** Each of the five device trees in the
+  stock boot image lists three controllers for the ring under
+  `/soc/i2c@10019100/`: `lp5036@31`, `is31fl3246@31` and `aw21036@36`, each
+  `disabled`, each with twelve LEDs under it, labelled `ledmod_0` to
+  `ledmod_11`, with `boot-anim` as the trigger of each. Each lists nine for a
+  clock display too, the same three kinds at `0x30`, `0x32` and `0x33` and
+  at `0x34`, `0x35` and `0x37`, with one LED labelled `frame_0`, `frame_1`
+  or `frame_2` under each. The stock U-Boot names all twelve paths by its
+  strings, with `led_rgb_lp5036`, `led_rgb_is31fl3246`, `led_rgb_aw21036`,
+  `led_dt_prop` and `enable_correct_hardware_config_in_dt`, and is taken to
+  enable the board's own in the tree before it starts the kernel, by a
+  bitfield. Which controller a Dot carries was read on none until the run of
+  2026-12-21, whose kernel names an LP5036.
+- **The kernel's names, as read on Brownie, Laser and a Dot.** The kernel is
+  taken to name an LED for its label after its controller's name, or by the
+  label alone: on Brownie, Laser and the Dot of 2026-12-21, read over adb,
+  they are `lp5036:ledmod_0` to `lp5036:ledmod_11`, and the tester of the one
+  Cheesecake read its ring as a TI LP5036. So
+  `recovery/root/sbin/cannoli-leds.sh`, which the build
+  copies into the ramdisk as `/sbin/cannoli-leds.sh`, is Brownie's script
+  with the controller found at run time: every controller that names an LED
+  `ledmod_0` is taken for the ring's, LP5036 first and the rest in name
+  order, and where there is none the script writes nothing, says in its
+  log, `cannoli-leds.log`, what the kernel does name, the once, and stays,
+  as its looks do, since init starts a service again that ends, and a
+  script that ended would be started, and say it, again without end. A
+  display's LEDs are labelled otherwise, so none of its controllers is
+  taken. `tests/test_leds.py` runs the script, under this computer's `sh`,
+  which is bash and not recovery's mksh, on a ring of files under each of
+  the three names, by the label alone, beside a display's, with fewer than
+  twelve LEDs, and with none.
+- **The init file.** `recovery/root/init.recovery.mt8519.rc` held stock's
+  `setprop sys.usb.ffs.aio_compat 1` and its write to `mt_usb`'s `cmode`,
+  and both packers emptied it. It names the script a service and starts it
+  once adbd is ready, on `sys.usb.ffs.ready=1`, and `cannoli_twrp.pack`
+  leaves it as built, and with `cannoli_twrp.prebuilt` refuses a ramdisk
+  whose init file does not start the script or whose script is no shell
+  script. Init imports the file as the recovery's own,
+  `/init.recovery.${ro.hardware}.rc`: the stock U-Boot's string for the
+  kernel's command line names `mt8519` in `androidboot.hardware`, as
+  Laser's names `mt8512`, where the run of 2026-12-17 showed that import
+  starting the script. The run of 2026-12-21 showed it on a Dot, where
+  `ro.hardware` read `mt8519`. Stock's two lines are left out, as they were
+  from every recovery that has run, and `usb.rc` sets the property itself.
+- **Firebreak's pins name this build**, `recovery-2026-12-20`, and for it its
+  packer leaves the init file alone, as it does Laser's. Until this build it
+  pinned the archive of 2026-11-30 and emptied the file, so the recovery it
+  made kept its ring turning. The run below took the archive from a
+  computer's cache, checked against the hash below, before the release
+  existed.
+- **The build of 2026-12-20.** `build.sh` ran on x86-64 Arch from a fresh
+  output directory, `OUT_DIR` under `work/`, over the stock `boot.img` of
+  the 8349 OTA as Firebreak's cache holds it, which hashes to
+  `images.STOCK`, with all 226 pinned revisions checked: 3 min 26 s of make
+  with 6 jobs, in one run. A build of that day's first script, made in place
+  a second time, put TWRP's `{themeversion}` back, as "Theme version
+  follow-up" says a make in place can, and the script stopped on it, as it
+  is written to; nothing of it was kept. `ramdisk-recovery.img` is
+  11,646,276 bytes gzipped, 28,416,582 uncompressed, 3437 entries, and
+  names `firebreak` on `buildhost`; `sbin/cannoli-leds.sh` is in it as an
+  executable and `init.recovery.mt8519.rc` with it, both with the tree's
+  bytes. `libminuitwrp.so` is the headless build, 248,744 bytes.
+- **Against the ramdisk of 2026-11-30**, the one Firebreak pinned until this
+  build, one entry is added and none is gone, the script, 5759 bytes;
+  `init.recovery.mt8519.rc` is 876 bytes for 92; `prop.default` and
+  `sbin/adbd` differ in their build stamps; `file_contexts` in its three
+  `#line` paths, the output directory's; `file_contexts.bin` and the two
+  file lists differ too; and 98 ELF entries differ, 95 of them in their
+  build id and their compressed debug data alone, their code and data the
+  same bytes, `sbin/libminadbd.so` in `.rodata` as well, and `init` in its
+  code and data, which was not traced further.
+- **`cannoli_twrp.pack`** passes on it and, over the stock `boot.img`,
+  gives `boot_b.img`, 13,258,752 bytes, 417,792 under the 13,662,208 a boot
+  volume holds, where the build of 2026-11-30 gave 13,254,656. The fifteen
+  signed streams are stock's, and the script and the init file are as
+  built. `cannoli_twrp.prebuilt` gives
+  `twrp-cannoli-3.7.0_9-0-2026-12-20.zip`, 11,730,411 bytes,
+  `a47d6057…89c37`, the same from a second run.
+
+Recovery tests (87), lint and shell syntax pass. The build has run on one
+Dot, below, and on no other Echo.
+
+## The build of 2026-12-20 on a Dot (2026-12-21)
+
+Firebreak's `unlock --device cannoli` ran on one Echo Dot (5th Generation)
+with the archive above, which Firebreak's pins name and which it took from a
+computer's cache, checked against its hash, before the release existed. Its
+packer left the init file alone and made `boot_b.img`, 13,258,752 bytes, as
+`cannoli_twrp.pack` does. Firebreak wrote it to slot B, and the Dot
+restarted into TWRP. What follows was read over adb in that TWRP, and the
+ring's colour by eye. No serial is recorded.
+
+- **The ring filled in TWRP's orange and stayed lit**, by the account of the
+  one who ran it.
+- **The kernel names the ring's LEDs as it does on Brownie and Laser.**
+  `/sys/class/leds` holds `lp5036:ledmod_0` to `lp5036:ledmod_11` and
+  nothing else: the ring is behind an LP5036 on this Dot, and no LED of a
+  clock display is named.
+- **Init imported the init file and started the service.** `ro.hardware`
+  read `mt8519`, and the kernel's log has
+  `init: starting service 'cannoli-leds'...` 10.5 s after the kernel began,
+  and no line saying the service ended. `ps` shows it, pid 173:
+  `sh /sbin/cannoli-leds.sh`.
+- **The script had nothing to say.** `cat /tmp/cannoli-leds.log` printed
+  nothing.
+- **What the script wrote read back nearly as written.** Each of the twelve
+  LEDs read `255` for `brightness` and `252 115 0` for `red`, `green` and
+  `blue`, where the script wrote 255, 255, 127 and 0. On Brownie they read
+  back as written. What scales the two on a Dot is not traced.
+- **The run went on from end to end.** Firebreak's cache and its backup
+  folder on the computer show it: the archive unpacked at 01:11, `boot_b.img`
+  made at 01:13, slot A, slot B and `misc` backed up from 01:22, and the
+  rooted system image, 120,606,720 bytes, built at 01:23, after the policy
+  was patched in TWRP. The image went to slot A, and the Dot came up in
+  rooted Fire OS, by the account of the one who ran it. No layer was given,
+  so the image is plain rooted stock.
+- **The Dot ran the recovery a second time that day**, when `unlock` ran
+  again on it from rooted Fire OS, with a layer: taken into TWRP through the
+  loader, and from end to end as well, by the account of the one who ran it.

@@ -179,18 +179,34 @@ source and NDK give the same bytes, so it can be published once.
   script.
 - `ubivol/`: the UBI helper's source and build script.
 - `licenses/`: the licence texts of what the archives to publish carry.
-- `tests/`: OTA extraction, firmware resolution, packaging and archive checks.
+- `tests/`: OTA extraction, firmware resolution, packaging, the light ring's
+  script and archive checks.
 
 Cannoli has no screen. Recovery provides an unauthenticated root USB ADB
-shell using configfs/FunctionFS. Generic TWRP wipe, format, GUI, encryption
-and ZIP installation are not validated for its NAND UBI layout. Use the
-[Firebreak Cannoli route][install] for installation and restoration.
+shell using configfs/FunctionFS, as Laser's does, and takes its light ring
+over, as Brownie's and Laser's recoveries do. The ramdisk carries that
+itself: `recovery/root/sbin/cannoli-leds.sh`, built in as
+`/sbin/cannoli-leds.sh`, finds the ring's twelve LEDs under
+`/sys/class/leds` by their labels, under whichever of the three controllers
+the device tree lists the kernel names them after, turns each one's
+`boot-anim` trigger off and fills the ring in TWRP's orange, and
+`recovery/root/init.recovery.mt8519.rc`, which init imports as the
+recovery's own, starts it once adbd is ready. Neither packer adds a script
+for the ring, and Firebreak has none. **The ring's script ran on one Dot on
+2026-12-21**, in the build of 2026-12-20: the kernel named the LEDs
+`lp5036:ledmod_0` to `lp5036:ledmod_11`, init started the script, and the
+ring filled in TWRP's orange ([VALIDATION.md](VALIDATION.md), "The light
+ring"). Firebreak pins that build, with its packer leaving that init file
+alone as it does Laser's; until it did, the ring kept turning. Generic TWRP
+wipe, format, GUI, encryption and ZIP installation are not validated for its
+NAND UBI layout. Use the [Firebreak Cannoli route][install] for installation
+and restoration.
 
 ```sh
 uv run --with pytest python -m pytest -q
 uvx ruff check .
 uvx ruff format --check .
-bash -n build.sh adbd/build.sh ubivol/build.sh
+bash -n build.sh adbd/build.sh ubivol/build.sh recovery/root/sbin/cannoli-leds.sh
 ```
 
 See [repository conventions](CONVENTIONS.md), [release process](RELEASING.md),

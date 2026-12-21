@@ -18,11 +18,17 @@ REQUIRED = frozenset(
         "init.recovery.mt8519.rc",
         "init.recovery.usb.rc",
         "prop.default",
+        "sbin/cannoli-leds.sh",
         "sbin/libminuitwrp.so",
         "sbin/permissive.sh",
         "twres/splash.xml",
         "twres/ui.xml",
     }
+)
+# What the ramdisk's own init file says of the ring: the service, and its start once adbd is ready.
+RING = (
+    b"service cannoli-leds /sbin/sh /sbin/cannoli-leds.sh\n",
+    b"    start cannoli-leds\n",
 )
 STOCK = {"boot.img": "548dd73848cfcc76cb921ec5d8c68438c95886f4fc7187da9fa5f4b7efb8b201"}
 THEME = ("twres/splash.xml", "twres/ui.xml")
@@ -56,6 +62,7 @@ def recovery(  # ruff: ignore[complex-structure]
     headers = {name: header for name, header, _ in entries}
     require(REQUIRED.issubset(headers), "Incomplete TWRP ramdisk")
     themed(entries)
+    ring_started(entries)
     changed = []
     for name, header, original_data in entries:
         data = original_data
@@ -63,8 +70,6 @@ def recovery(  # ruff: ignore[complex-structure]
             continue
         if name == "init.recovery.usb.rc":
             data = (ASSETS / "usb.rc").read_bytes()
-        elif name == "init.recovery.mt8519.rc":
-            data = b"\n"
         elif name == "prop.default":
             data += b"\nro.adb.secure=0\nro.twrp.headless=1\n"
         elif name == "sbin/libminuitwrp.so":
@@ -117,6 +122,21 @@ def themed(entries) -> None:
             PLACEHOLDER not in data,
             "Theme version left unsubstituted: build without out/",
         )
+
+
+def ring_started(entries) -> None:
+    """The init file names the ring's script a service and starts it, as this tree's does, and the script is a shell
+    script. The packer leaves the file as built, where it emptied it while the file held stock's writes, so a ramdisk
+    without that is not this tree's."""
+    files = {name: data for name, _, data in entries}
+    require(
+        all(line in files["init.recovery.mt8519.rc"] for line in RING),
+        "The init file does not start the ring's script",
+    )
+    require(
+        files["sbin/cannoli-leds.sh"].startswith(b"#!/sbin/sh\n"),
+        "The ring's script is not a shell script",
+    )
 
 
 def verified(path: Path, checksum: str | None) -> bytes:

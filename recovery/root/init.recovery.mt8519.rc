@@ -1,3 +1,13 @@
-on init
-    setprop sys.usb.ffs.aio_compat 1
-    write /sys/devices/platform/mt_usb/cmode 1
+# The light ring says TWRP is up, as Brownie's and Laser's recoveries' do: once adbd is ready, init starts the script, and
+# starts it again if it ends. The build copies this directory into the ramdisk's root, and init imports this file as
+# the recovery's own, /init.recovery.${ro.hardware}.rc: the stock U-Boot's string for the kernel's command line names
+# mt8519 in androidboot.hardware. On a Laser, where the same holds for mt8512, a run showed that import starting the
+# script; on no Dot has it been read.
+# Stock's setprop and its write to mt_usb's cmode are left out: every recovery of this tree that has run had neither,
+# since both packers emptied this file, and its USB came up. usb.rc sets that property itself.
+service cannoli-leds /sbin/sh /sbin/cannoli-leds.sh
+    disabled
+    seclabel u:r:recovery:s0
+
+on property:sys.usb.ffs.ready=1
+    start cannoli-leds

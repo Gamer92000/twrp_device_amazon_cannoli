@@ -9,11 +9,13 @@ from cannoli_twrp.cpio import write_cpio
 from cannoli_twrp.prebuilt import prebuilt
 
 HEADER = b"070701" + b"0" * 104
+INIT = b"service cannoli-leds /sbin/sh /sbin/cannoli-leds.sh\n    start cannoli-leds\n"
 NAME = "twrp-cannoli-3.7.0_9-0-2026-11-30.zip"
 ENTRIES = [
-    ("init.recovery.mt8519.rc", b""),
+    ("init.recovery.mt8519.rc", INIT),
     ("init.recovery.usb.rc", b"on init\n"),
     ("prop.default", b"ro.product.device=cannoli\nro.build.date.utc=1796035174\n"),
+    ("sbin/cannoli-leds.sh", b"#!/sbin/sh\n"),
     ("sbin/libminuitwrp.so", b"the build's own\n"),
     ("sbin/permissive.sh", b"#!/sbin/sh\nsetenforce 0\n"),
     ("sbin/recovery", b"\x00the recovery\x003.7.0_9-0\x00\x00"),
@@ -81,6 +83,9 @@ def test_prebuilt_is_reproducible_and_names_what_is_in_it(tmp_path):
     ("ramdisk_bytes", "said"),
     [
         (ramdisk(drop=("sbin/permissive.sh",)), "Incomplete"),
+        (ramdisk(drop=("sbin/cannoli-leds.sh",)), "Incomplete"),
+        (ramdisk({"init.recovery.mt8519.rc": b"on init\n"}), "does not start the ring"),
+        (ramdisk({"sbin/cannoli-leds.sh": b""}), "not a shell script"),
         (ramdisk({"sbin/recovery": b"\x00no version here\x00"}), "no TWRP version"),
         (
             ramdisk({"prop.default": b"ro.build.date.utc=not-a-number\n"}),
@@ -90,7 +95,17 @@ def test_prebuilt_is_reproducible_and_names_what_is_in_it(tmp_path):
         (gzip.compress(b"not a cpio archive", mtime=0), "newc archive"),
         (b"\x1f\x8b" + b"\x00" * 32, "compression method"),
     ],
-    ids=["missing-entry", "no-version", "bad-date", "no-date", "not-cpio", "bad-gzip"],
+    ids=[
+        "missing-entry",
+        "no-ring-script",
+        "init-without-the-ring",
+        "script-that-is-no-shell",
+        "no-version",
+        "bad-date",
+        "no-date",
+        "not-cpio",
+        "bad-gzip",
+    ],
 )
 def test_prebuilt_refuses_a_ramdisk_it_cannot_describe(tmp_path, ramdisk_bytes, said):
     ramdisk_path, graphics_path = inputs(tmp_path, ramdisk_bytes=ramdisk_bytes)
